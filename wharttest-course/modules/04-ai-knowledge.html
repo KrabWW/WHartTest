@@ -1,0 +1,106 @@
+<section class="module" id="module-4" style="background: var(--color-bg-warm)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">04</span>
+      <h1 class="module-title">AI 与知识库链路</h1>
+      <p class="module-subtitle">研究助理先找资料，再带着资料去问模型。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">LangGraph 不是一个普通聊天接口</h2>
+        <p><span class="term" data-definition="LangGraph 是一个编排 AI 工作流的框架。它可以让模型、工具、状态和人工确认像流程图一样连接起来。">LangGraph</span> 入口把模型配置、聊天历史、知识库和工具调用放在一起。你可以把它理解成 AI 功能的调度台。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/langgraph_integration/urls.py:23-43</span>
+            <pre><code><span class="code-line">urlpatterns = [</span>
+<span class="code-line">    path("", include(router.urls)),</span>
+<span class="code-line">    path("providers/", ProviderChoicesAPIView.as_view(), name="provider_choices_api"),</span>
+<span class="code-line">    path("chat/", ChatAPIView.as_view(), name="chat_api"),</span>
+<span class="code-line">    path("chat/resume/", ChatResumeAPIView.as_view(), name="chat_resume_api"),</span>
+<span class="code-line">    path("chat/history/", ChatHistoryAPIView.as_view(), name="chat_history_api"),</span>
+<span class="code-line">    path("knowledge/rag/", KnowledgeRAGAPIView.as_view(), name="knowledge_rag_api"),</span>
+<span class="code-line">]</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">声明 LangGraph 模块有哪些 API。</p>
+              <p class="tl">`providers` 负责告诉前端有哪些模型供应商。</p>
+              <p class="tl">`chat`、`resume`、`history` 负责聊天、恢复和历史。</p>
+              <p class="tl">`knowledge/rag` 是“带知识库回答”的专用入口。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">知识库把文档变成可搜索的向量</h2>
+        <p><span class="term" data-definition="RAG 是 Retrieval-Augmented Generation 的缩写，意思是先检索资料，再让模型生成答案。它能减少模型凭空编造。">RAG</span> 的核心不是“模型更聪明”，而是“模型先拿到更相关的资料”。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/knowledge/services.py:203-214</span>
+            <pre><code><span class="code-line">    def _call_api(self, input_data) -&gt; List:</span>
+<span class="code-line">        is_batch = isinstance(input_data, list)</span>
+<span class="code-line">        data = {"input": input_data, "model": self.model_name}</span>
+<span class="code-line">        try:</span>
+<span class="code-line">            response = self._session.post(</span>
+<span class="code-line">                self.api_base_url,</span>
+<span class="code-line">                json=data,</span>
+<span class="code-line">                headers=self._build_headers(),</span>
+<span class="code-line">                timeout=1200,</span>
+<span class="code-line">            )</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把一段文本或一批文本送去 embedding 服务。</p>
+              <p class="tl">请求体里包含输入内容和模型名。</p>
+              <p class="tl">用统一 session 发 HTTP POST 请求。</p>
+              <p class="tl">超时时间很长，因为文档向量化可能很慢。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"用户提出一个和项目有关的问题"},
+          {"highlight":"flow-actor-2","label":"知识库把问题转成向量","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Qdrant 找到相似文档片段","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"LLM 带着片段组织回答","packet":true,"from":"actor-3","to":"actor-4"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">Q</div><span>问题</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">E</div><span>Embedding</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">V</div><span>Qdrant</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">AI</div><span>LLM</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看 RAG 怎么工作。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module4">
+          <div class="quiz-question-block" data-correct="option-b" data-explanation-right="对。RAG 回答不准经常是检索资料不对、索引没更新，或 embedding 配置异常。" data-explanation-wrong="不一定。模型只是最后一步，先确认知识库是否检索到了正确资料。">
+            <h3 class="quiz-question">AI 回答和上传文档明显不一致，你先排查哪条线？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只换一个更贵的模型</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>知识库索引、embedding 和检索结果</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>前端按钮大小</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module4')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module4')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

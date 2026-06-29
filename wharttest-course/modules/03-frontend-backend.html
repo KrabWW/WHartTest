@@ -1,0 +1,95 @@
+<section class="module" id="module-3" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">03</span>
+      <h1 class="module-title">前端怎样找到后端</h1>
+      <p class="module-subtitle">页面请求像快递面单：地址、身份、格式都要写对。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Vue 的统一出口是 request.ts</h2>
+        <p><span class="term" data-definition="axios 是前端常用的 HTTP 请求库。它帮页面发送 GET、POST 等请求，并接收后端返回的数据。">axios</span> 实例把基础地址、超时和默认请求头统一起来。这样业务页面不用每次重复写请求细节。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Vue/src/utils/request.ts:36-43</span>
+            <pre><code><span class="code-line">const service = axios.create({</span>
+<span class="code-line">  baseURL: getApiBaseUrl(),</span>
+<span class="code-line">  timeout: 600000,</span>
+<span class="code-line">  headers: {</span>
+<span class="code-line">    'Content-Type': 'application/json',</span>
+<span class="code-line">  },</span>
+<span class="code-line">});</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">创建一个统一请求客户端。</p>
+              <p class="tl">每次请求都从同一个 API 基础地址出发。</p>
+              <p class="tl">允许长时间 AI 或文件处理请求等待返回。</p>
+              <p class="tl">默认告诉后端：我发送的是 JSON 数据。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Django 的 urls.py 是分拣中心</h2>
+        <p><span class="term" data-definition="API 路由是后端把 URL 分配给对应处理代码的规则。比如 /api/knowledge/ 会交给知识库模块处理。">API 路由</span> 决定请求要去哪个后端模块。看到 `include(...)`，就说明后面还有一个子路由文件。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/wharttest_django/urls.py:149-169</span>
+            <pre><code><span class="code-line">    path("api/", include(router.urls)),</span>
+<span class="code-line">    path("api/", include(projects_router.urls)),</span>
+<span class="code-line">    path("api/lg/", include("langgraph_integration.urls")),</span>
+<span class="code-line">    path("api/mcp_tools/", include("mcp_tools.urls")),</span>
+<span class="code-line">    path("api/", include("api_keys.urls")),</span>
+<span class="code-line">    path("api/knowledge/", include("knowledge.urls")),</span>
+<span class="code-line">    path("api/prompts/", include("prompts.urls")),</span>
+<span class="code-line">    path("api/requirements/", include("requirements.urls")),</span>
+<span class="code-line">    path("api/orchestrator/", include("orchestrator_integration.urls")),</span>
+<span class="code-line">    path("api/", include("testcase_templates.urls")),</span>
+<span class="code-line">    path("api/ui-automation/", include("ui_automation.urls")),</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">普通项目和测试接口挂在 `/api/` 下。</p>
+              <p class="tl">AI 聊天入口挂在 `/api/lg/` 下。</p>
+              <p class="tl">知识库、需求评审、MCP 工具都有自己的入口。</p>
+              <p class="tl">UI 自动化请求会进入 `ui_automation` 模块。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><p>页面组件调用 service 方法</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">2</div><p>`request.ts` 统一加地址和 token</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">3</div><p>Django `urls.py` 找到模块</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">4</div><p>ViewSet 或 APIView 执行业务</p></div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module3">
+          <div class="quiz-question-block" data-correct="option-a" data-explanation-right="对。请求没有打到正确后端，优先检查 baseURL、代理和 urls.py。" data-explanation-wrong="不太对。404 更像地址或路由问题，不一定是数据库或样式问题。">
+            <h3 class="quiz-question">页面请求返回 404。你最应该先排查什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>前端 baseURL 和 Django 路由是否匹配</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>按钮颜色是否正确</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>Postgres 表里有没有数据</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module3')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module3')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

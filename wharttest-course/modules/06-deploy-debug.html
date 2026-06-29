@@ -1,0 +1,79 @@
+<section class="module" id="module-6" style="background: var(--color-bg-warm)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">06</span>
+      <h1 class="module-title">部署与排错地图</h1>
+      <p class="module-subtitle">把服务、队列、数据库和执行器看成一张运行时地铁图。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">运行时有五类关键站点</h2>
+        <p><span class="term" data-definition="运行时是程序真正跑起来之后的环境，包括容器、端口、数据库、队列、日志和外部服务。">运行时</span> 排错的目标不是马上改代码，而是先判断问题在哪一站。</p>
+
+        <div class="pattern-cards">
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-1)"><div class="pattern-icon" style="background: var(--color-actor-1)">FE</div><h4 class="pattern-title">Frontend</h4><p class="pattern-desc">浏览器页面和静态资源，默认端口 8913。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-2)"><div class="pattern-icon" style="background: var(--color-actor-2)">BE</div><h4 class="pattern-title">Backend</h4><p class="pattern-desc">Django API、权限、业务逻辑，默认端口 8912。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-3)"><div class="pattern-icon" style="background: var(--color-actor-3)">Q</div><h4 class="pattern-title">Queues</h4><p class="pattern-desc">Celery + Redis 处理异步任务和后台执行。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-4)"><div class="pattern-icon" style="background: var(--color-actor-4)">DB</div><h4 class="pattern-title">Storage</h4><p class="pattern-desc">Postgres 保存业务数据，Qdrant 保存向量索引。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-5)"><div class="pattern-icon" style="background: var(--color-actor-5)">EX</div><h4 class="pattern-title">Executors</h4><p class="pattern-desc">MCP、Playwright MCP、Actuator 执行工具能力。</p></div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Celery 把耗时任务放到后台</h2>
+        <p><span class="term" data-definition="Celery 是 Python 常用的后台任务队列。它让耗时工作离开网页请求，避免用户一直卡在等待页面。">Celery</span> 任务是一个很好的排错入口：如果 API 测试任务一直 pending，要检查 worker、Redis 和任务日志。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/api_testtasks/tasks.py:8-18</span>
+            <pre><code><span class="code-line">@shared_task</span>
+<span class="code-line">def execute_api_task_async(execution_id):</span>
+<span class="code-line">    """Async celery task for executing a test task suite."""</span>
+<span class="code-line">    logger.info(f"Starting async task execution [ID={execution_id}]")</span>
+<span class="code-line">    try:</span>
+<span class="code-line">        ApiTestTaskExecutionService.execute_task_async(execution_id)</span>
+<span class="code-line">        logger.info(f"Async task execution [ID={execution_id}] completed")</span>
+<span class="code-line">        return True</span>
+<span class="code-line">    except Exception as e:</span>
+<span class="code-line">        logger.error(f"Async task execution [ID={execution_id}] failed: {str(e)}")</span>
+<span class="code-line">        return False</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把函数注册成后台任务。</p>
+              <p class="tl">拿到一次执行记录 ID。</p>
+              <p class="tl">调用真正的执行服务处理任务。</p>
+              <p class="tl">无论成功或失败，都写日志，方便排查。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="callout callout-accent">
+          <div class="callout-icon">!</div>
+          <div class="callout-content">
+            <strong class="callout-title">让 AI 帮你排错时这样说</strong>
+            <p>不要只说“测试不执行”。更好的说法是：“请从 docker-compose 的 backend、redis、celery worker 和 api_testtasks/tasks.py 这条链路排查 API 测试任务 pending。”</p>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module6">
+          <div class="quiz-question-block" data-correct="option-a" data-explanation-right="对。pending 通常说明后台任务没有被消费，先看 Celery worker 和 Redis。" data-explanation-wrong="不太对。任务已经创建但不运行，优先看后台队列链路。">
+            <h3 class="quiz-question">API 测试任务创建成功，但一直不执行。你第一批日志看哪里？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>Celery worker、Redis、backend 任务日志</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只看前端 CSS</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只检查登录页路由</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module6')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module6')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

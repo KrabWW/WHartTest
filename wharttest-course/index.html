@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WHartTest 源码学习课程</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    :root {
+      --color-accent:       #2A7B9B;
+      --color-accent-hover: #1F6280;
+      --color-accent-light: #E4F2F7;
+      --color-accent-muted: #5A9DB8;
+    }
+  </style>
+
+  <script src="main.js" defer></script>
+</head>
+<body>
+
+  <nav class="nav" id="nav">
+    <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+    <div class="nav-inner">
+      <span class="nav-title">WHartTest 源码学习课程</span>
+      <div class="nav-dots" id="nav-dots" role="tablist">
+        <button class="nav-dot" data-target="module-1" data-tooltip="先看一次完整旅程" role="tab" aria-label="Module 1: 先看一次完整旅程"></button>
+        <button class="nav-dot" data-target="module-2" data-tooltip="认识六个子系统" role="tab" aria-label="Module 2: 认识六个子系统"></button>
+        <button class="nav-dot" data-target="module-3" data-tooltip="前端怎样找到后端" role="tab" aria-label="Module 3: 前端怎样找到后端"></button>
+        <button class="nav-dot" data-target="module-4" data-tooltip="AI 与知识库链路" role="tab" aria-label="Module 4: AI 与知识库链路"></button>
+        <button class="nav-dot" data-target="module-5" data-tooltip="自动化执行链路" role="tab" aria-label="Module 5: 自动化执行链路"></button>
+        <button class="nav-dot" data-target="module-6" data-tooltip="部署与排错地图" role="tab" aria-label="Module 6: 部署与排错地图"></button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- modules/*.html content is assembled here by build.sh -->
+<section class="module" id="module-1" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">01</span>
+      <h1 class="module-title">先看一次完整旅程</h1>
+      <p class="module-subtitle">从一次点击开始，看 WHartTest 的请求怎样穿过整套系统。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">你看到的是按钮，系统看到的是一条流水线</h2>
+        <p>WHartTest 是一个 <span class="term" data-definition="monorepo 是一个 Git 仓库里放多个相关子项目。它像一本项目合集，前端、后端、执行器和部署脚本都放在同一本书里。">monorepo</span>。用户在浏览器里做一次操作，通常会经过 Vue 页面、Django API、数据库、AI 模型、MCP 工具或执行器。</p>
+
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"用户在浏览器里上传需求或点击生成"},
+          {"highlight":"flow-actor-2","label":"Vue 前端把表单打包成 API 请求","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Django 后端检查权限并分发到业务模块","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"知识库和 LLM 参与生成或分析","packet":true,"from":"actor-3","to":"actor-4"},
+          {"highlight":"flow-actor-5","label":"结果保存到数据库并返回页面","packet":true,"from":"actor-4","to":"actor-5"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">U</div><span>用户</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">V</div><span>Vue</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">D</div><span>Django</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">AI</div><span>LLM/RAG</span></div>
+            <div class="flow-actor" id="flow-actor-5"><div class="flow-actor-icon">DB</div><span>数据</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看一次请求旅行。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Docker Compose 是这条流水线的站点地图</h2>
+        <p><span class="term" data-definition="Docker Compose 是同时启动多个容器服务的配置文件。你可以把它理解成一张启动清单，告诉系统数据库、后端、前端分别怎么跑。">docker-compose.yml</span> 把服务、端口、数据卷和依赖关系写在一起。读它能快速知道系统有哪些运行部件。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">docker-compose.yml:52-67</span>
+            <pre><code><span class="code-line">  backend:</span>
+<span class="code-line">    image: ${DOCKER_BACKEND_IMAGE:-ghcr.io/mgdaaslab/wharttest-backend:latest}</span>
+<span class="code-line">    container_name: wharttest-backend</span>
+<span class="code-line">    ports:</span>
+<span class="code-line">      - "8912:8000"</span>
+<span class="code-line">    volumes:</span>
+<span class="code-line">      - ./data:/app/data</span>
+<span class="code-line">      - backend-static:/app/static</span>
+<span class="code-line">      - ./WHartTest_Skills:/app/bundled_skills:ro</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">启动一个叫 backend 的 Django 服务。</p>
+              <p class="tl">默认从 GitHub Container Registry 拉取后端镜像。</p>
+              <p class="tl">把宿主机 8912 端口连到容器的 8000 端口。</p>
+              <p class="tl">把数据、静态文件和 Skills 目录挂进容器。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="callout callout-info">
+          <div class="callout-icon">i</div>
+          <div class="callout-content">
+            <strong class="callout-title">阅读技巧</strong>
+            <p>先读部署地图，再读业务代码。这样你知道每个文件属于哪一个运行站点。</p>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module1">
+          <div class="quiz-question-block" data-correct="option-b" data-explanation-right="对。先确认服务是否存在和端口是否暴露，再去追业务代码。" data-explanation-wrong="不太对。用户看到页面不代表后端服务已经健康，先看运行站点图更快。">
+            <h3 class="quiz-question">前端页面能打开，但保存需求失败。你第一步更应该看哪里？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>直接改 Vue 页面样式</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>检查 Django 后端服务、端口和 API 路由</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>先重装所有依赖</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module1')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module1')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="module" id="module-2" style="background: var(--color-bg-warm)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">02</span>
+      <h1 class="module-title">认识六个子系统</h1>
+      <p class="module-subtitle">把仓库看成一支团队，每个目录都有明确岗位。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">这不是一个大程序，而是一组合作服务</h2>
+        <p>学习 <span class="term" data-definition="子系统是完整产品中的一个相对独立部分。它有自己的入口、依赖和职责。">子系统</span> 的关键，是先问“它负责什么”，再问“它怎么写”。</p>
+
+        <div class="file-tree">
+          <div class="ft-folder open"><span class="ft-name">WHartTest_Django/</span><span class="ft-desc">后端 API、业务模型、权限、AI 调用、任务队列</span></div>
+          <div class="ft-folder open"><span class="ft-name">WHartTest_Vue/</span><span class="ft-desc">浏览器里的页面、路由、表单、请求封装</span></div>
+          <div class="ft-folder open"><span class="ft-name">WHartTest_Actuator/</span><span class="ft-desc">本地浏览器自动化执行器，负责 Playwright 操作</span></div>
+          <div class="ft-folder open"><span class="ft-name">WHartTest_MCP/</span><span class="ft-desc">给 Agent 调用的 MCP 工具服务</span></div>
+          <div class="ft-folder open"><span class="ft-name">WHartTest_Skills/</span><span class="ft-desc">Agent 技能包和自动化能力说明</span></div>
+          <div class="ft-folder open"><span class="ft-name">WHartTest_WeixinPluginHost/</span><span class="ft-desc">微信插件宿主，与后端做回调集成</span></div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">前端路由暴露了产品功能菜单</h2>
+        <p><span class="term" data-definition="路由是 URL 和页面组件之间的映射。你访问 /dashboard，路由决定应该显示哪个页面。">路由</span> 是学习前端的目录页。它告诉你用户能进入哪些功能区。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Vue/src/router/index.ts:87-100</span>
+            <pre><code><span class="code-line">      {</span>
+<span class="code-line">        path: 'llm-configs',</span>
+<span class="code-line">        name: 'LlmConfigManagement',</span>
+<span class="code-line">        component: LlmConfigManagementView,</span>
+<span class="code-line">      },</span>
+<span class="code-line">      {</span>
+<span class="code-line">        path: 'langgraph-chat',</span>
+<span class="code-line">        name: 'LangGraphChat',</span>
+<span class="code-line">        component: LangGraphChatView,</span>
+<span class="code-line">      },</span>
+<span class="code-line">      {</span>
+<span class="code-line">        path: 'knowledge-management',</span>
+<span class="code-line">        name: 'KnowledgeManagement',</span>
+<span class="code-line">        component: KnowledgeManagementView,</span>
+<span class="code-line">      },</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">`/llm-configs` 打开模型配置页面。</p>
+              <p class="tl">`/langgraph-chat` 打开 AI 聊天页面。</p>
+              <p class="tl">`/knowledge-management` 打开知识库管理页面。</p>
+              <p class="tl">页面组件名就是你追源码时的路标。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">让这些角色聊一次</h2>
+        <div class="chat-window" id="chat-module2">
+          <div class="chat-messages">
+            <div class="chat-message" data-msg="0" data-sender="vue" style="display:none"><div class="chat-avatar" style="background: var(--color-actor-1)">V</div><div class="chat-bubble"><span class="chat-sender" style="color: var(--color-actor-1)">Vue</span><p>我负责让用户点按钮、填表单、看结果。</p></div></div>
+            <div class="chat-message" data-msg="1" data-sender="django" style="display:none"><div class="chat-avatar" style="background: var(--color-actor-2)">D</div><div class="chat-bubble"><span class="chat-sender" style="color: var(--color-actor-2)">Django</span><p>把请求给我，我检查权限、保存数据、调用 AI 或任务。</p></div></div>
+            <div class="chat-message" data-msg="2" data-sender="mcp" style="display:none"><div class="chat-avatar" style="background: var(--color-actor-3)">M</div><div class="chat-bubble"><span class="chat-sender" style="color: var(--color-actor-3)">MCP</span><p>Agent 需要项目列表、用例详情、工具执行时，会来找我。</p></div></div>
+            <div class="chat-message" data-msg="3" data-sender="actuator" style="display:none"><div class="chat-avatar" style="background: var(--color-actor-4)">A</div><div class="chat-bubble"><span class="chat-sender" style="color: var(--color-actor-4)">Actuator</span><p>我连着真实浏览器，收到步骤后负责点击、输入、断言。</p></div></div>
+          </div>
+          <div class="chat-typing" style="display:none"><div class="chat-avatar">?</div><div class="chat-typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>
+          <div class="chat-controls">
+            <button class="btn chat-next-btn">Next Message</button>
+            <button class="btn chat-all-btn">Play All</button>
+            <button class="btn chat-reset-btn">Replay</button>
+            <span class="chat-progress"></span>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module2">
+          <div class="quiz-question-block" data-correct="option-c" data-explanation-right="对。浏览器操作由 Actuator 执行，Django 只负责调度和记录。" data-explanation-wrong="不太对。能直接打开浏览器并执行 Playwright 步骤的是 Actuator。">
+            <h3 class="quiz-question">如果你要新增“执行前自动截图”，最可能先看哪个子系统？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>WHartTest_Vue</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>WHartTest_MCP</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>WHartTest_Actuator</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module2')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module2')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="module" id="module-3" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">03</span>
+      <h1 class="module-title">前端怎样找到后端</h1>
+      <p class="module-subtitle">页面请求像快递面单：地址、身份、格式都要写对。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Vue 的统一出口是 request.ts</h2>
+        <p><span class="term" data-definition="axios 是前端常用的 HTTP 请求库。它帮页面发送 GET、POST 等请求，并接收后端返回的数据。">axios</span> 实例把基础地址、超时和默认请求头统一起来。这样业务页面不用每次重复写请求细节。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Vue/src/utils/request.ts:36-43</span>
+            <pre><code><span class="code-line">const service = axios.create({</span>
+<span class="code-line">  baseURL: getApiBaseUrl(),</span>
+<span class="code-line">  timeout: 600000,</span>
+<span class="code-line">  headers: {</span>
+<span class="code-line">    'Content-Type': 'application/json',</span>
+<span class="code-line">  },</span>
+<span class="code-line">});</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">创建一个统一请求客户端。</p>
+              <p class="tl">每次请求都从同一个 API 基础地址出发。</p>
+              <p class="tl">允许长时间 AI 或文件处理请求等待返回。</p>
+              <p class="tl">默认告诉后端：我发送的是 JSON 数据。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Django 的 urls.py 是分拣中心</h2>
+        <p><span class="term" data-definition="API 路由是后端把 URL 分配给对应处理代码的规则。比如 /api/knowledge/ 会交给知识库模块处理。">API 路由</span> 决定请求要去哪个后端模块。看到 `include(...)`，就说明后面还有一个子路由文件。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/wharttest_django/urls.py:149-169</span>
+            <pre><code><span class="code-line">    path("api/", include(router.urls)),</span>
+<span class="code-line">    path("api/", include(projects_router.urls)),</span>
+<span class="code-line">    path("api/lg/", include("langgraph_integration.urls")),</span>
+<span class="code-line">    path("api/mcp_tools/", include("mcp_tools.urls")),</span>
+<span class="code-line">    path("api/", include("api_keys.urls")),</span>
+<span class="code-line">    path("api/knowledge/", include("knowledge.urls")),</span>
+<span class="code-line">    path("api/prompts/", include("prompts.urls")),</span>
+<span class="code-line">    path("api/requirements/", include("requirements.urls")),</span>
+<span class="code-line">    path("api/orchestrator/", include("orchestrator_integration.urls")),</span>
+<span class="code-line">    path("api/", include("testcase_templates.urls")),</span>
+<span class="code-line">    path("api/ui-automation/", include("ui_automation.urls")),</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">普通项目和测试接口挂在 `/api/` 下。</p>
+              <p class="tl">AI 聊天入口挂在 `/api/lg/` 下。</p>
+              <p class="tl">知识库、需求评审、MCP 工具都有自己的入口。</p>
+              <p class="tl">UI 自动化请求会进入 `ui_automation` 模块。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-steps">
+          <div class="flow-step"><div class="flow-step-num">1</div><p>页面组件调用 service 方法</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">2</div><p>`request.ts` 统一加地址和 token</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">3</div><p>Django `urls.py` 找到模块</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="flow-step-num">4</div><p>ViewSet 或 APIView 执行业务</p></div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module3">
+          <div class="quiz-question-block" data-correct="option-a" data-explanation-right="对。请求没有打到正确后端，优先检查 baseURL、代理和 urls.py。" data-explanation-wrong="不太对。404 更像地址或路由问题，不一定是数据库或样式问题。">
+            <h3 class="quiz-question">页面请求返回 404。你最应该先排查什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>前端 baseURL 和 Django 路由是否匹配</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>按钮颜色是否正确</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>Postgres 表里有没有数据</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module3')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module3')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="module" id="module-4" style="background: var(--color-bg-warm)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">04</span>
+      <h1 class="module-title">AI 与知识库链路</h1>
+      <p class="module-subtitle">研究助理先找资料，再带着资料去问模型。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">LangGraph 不是一个普通聊天接口</h2>
+        <p><span class="term" data-definition="LangGraph 是一个编排 AI 工作流的框架。它可以让模型、工具、状态和人工确认像流程图一样连接起来。">LangGraph</span> 入口把模型配置、聊天历史、知识库和工具调用放在一起。你可以把它理解成 AI 功能的调度台。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/langgraph_integration/urls.py:23-43</span>
+            <pre><code><span class="code-line">urlpatterns = [</span>
+<span class="code-line">    path("", include(router.urls)),</span>
+<span class="code-line">    path("providers/", ProviderChoicesAPIView.as_view(), name="provider_choices_api"),</span>
+<span class="code-line">    path("chat/", ChatAPIView.as_view(), name="chat_api"),</span>
+<span class="code-line">    path("chat/resume/", ChatResumeAPIView.as_view(), name="chat_resume_api"),</span>
+<span class="code-line">    path("chat/history/", ChatHistoryAPIView.as_view(), name="chat_history_api"),</span>
+<span class="code-line">    path("knowledge/rag/", KnowledgeRAGAPIView.as_view(), name="knowledge_rag_api"),</span>
+<span class="code-line">]</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">声明 LangGraph 模块有哪些 API。</p>
+              <p class="tl">`providers` 负责告诉前端有哪些模型供应商。</p>
+              <p class="tl">`chat`、`resume`、`history` 负责聊天、恢复和历史。</p>
+              <p class="tl">`knowledge/rag` 是“带知识库回答”的专用入口。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">知识库把文档变成可搜索的向量</h2>
+        <p><span class="term" data-definition="RAG 是 Retrieval-Augmented Generation 的缩写，意思是先检索资料，再让模型生成答案。它能减少模型凭空编造。">RAG</span> 的核心不是“模型更聪明”，而是“模型先拿到更相关的资料”。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/knowledge/services.py:203-214</span>
+            <pre><code><span class="code-line">    def _call_api(self, input_data) -&gt; List:</span>
+<span class="code-line">        is_batch = isinstance(input_data, list)</span>
+<span class="code-line">        data = {"input": input_data, "model": self.model_name}</span>
+<span class="code-line">        try:</span>
+<span class="code-line">            response = self._session.post(</span>
+<span class="code-line">                self.api_base_url,</span>
+<span class="code-line">                json=data,</span>
+<span class="code-line">                headers=self._build_headers(),</span>
+<span class="code-line">                timeout=1200,</span>
+<span class="code-line">            )</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把一段文本或一批文本送去 embedding 服务。</p>
+              <p class="tl">请求体里包含输入内容和模型名。</p>
+              <p class="tl">用统一 session 发 HTTP POST 请求。</p>
+              <p class="tl">超时时间很长，因为文档向量化可能很慢。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"用户提出一个和项目有关的问题"},
+          {"highlight":"flow-actor-2","label":"知识库把问题转成向量","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Qdrant 找到相似文档片段","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"LLM 带着片段组织回答","packet":true,"from":"actor-3","to":"actor-4"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">Q</div><span>问题</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">E</div><span>Embedding</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">V</div><span>Qdrant</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">AI</div><span>LLM</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看 RAG 怎么工作。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module4">
+          <div class="quiz-question-block" data-correct="option-b" data-explanation-right="对。RAG 回答不准经常是检索资料不对、索引没更新，或 embedding 配置异常。" data-explanation-wrong="不一定。模型只是最后一步，先确认知识库是否检索到了正确资料。">
+            <h3 class="quiz-question">AI 回答和上传文档明显不一致，你先排查哪条线？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只换一个更贵的模型</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>知识库索引、embedding 和检索结果</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>前端按钮大小</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module4')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module4')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="module" id="module-5" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">05</span>
+      <h1 class="module-title">自动化执行链路</h1>
+      <p class="module-subtitle">Django 是控制塔，Actuator 是真正开浏览器的执行端。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">WebSocket 把前端和执行器接到同一个频道</h2>
+        <p><span class="term" data-definition="WebSocket 是一种浏览器和服务器保持长连接的通信方式。它适合实时状态、执行进度和双向消息。">WebSocket</span> 让前端可以发执行请求，也让 Actuator 可以把执行结果实时送回来。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/ui_automation/consumers.py:205-230</span>
+            <pre><code><span class="code-line">    async def route_message(self, socket_data: SocketDataModel):</span>
+<span class="code-line">        func_name = socket_data.data.func_name</span>
+<span class="code-line">        func_args = socket_data.data.func_args</span>
+<span class="code-line"></span>
+<span class="code-line">        if self.is_actuator:</span>
+<span class="code-line">            handler_map = {</span>
+<span class="code-line">                UiSocketEnum.STEP_RESULT: self.handle_step_result,</span>
+<span class="code-line">                UiSocketEnum.PAGE_STEP_RESULT: self.handle_page_step_result,</span>
+<span class="code-line">                UiSocketEnum.CASE_RESULT: self.handle_case_result,</span>
+<span class="code-line">                UiSocketEnum.SET_ACTUATOR_INFO: self.handle_set_actuator_info,</span>
+<span class="code-line">            }</span>
+<span class="code-line">        else:</span>
+<span class="code-line">            handler_map = {</span>
+<span class="code-line">                UiSocketEnum.PAGE_STEPS: self.handle_execute_page_steps,</span>
+<span class="code-line">                UiSocketEnum.TEST_CASE: self.handle_execute_test_case,</span>
+<span class="code-line">                UiSocketEnum.TEST_CASE_BATCH: self.handle_execute_batch,</span>
+<span class="code-line">                UiSocketEnum.STOP_EXECUTION: self.handle_stop_execution,</span>
+<span class="code-line">            }</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">读取消息里想执行的功能名和参数。</p>
+              <p class="tl">如果消息来自 Actuator，就按“结果回传”处理。</p>
+              <p class="tl">如果消息来自网页，就按“执行请求”处理。</p>
+              <p class="tl">同一个通道按身份分流，这是 UI 自动化的核心。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Actuator 上线后主动注册自己</h2>
+        <p><span class="term" data-definition="Actuator 是 WHartTest 的本地执行器。它连接后端 WebSocket，收到任务后使用 Playwright 控制浏览器。">Actuator</span> 不只是脚本文件，它会保持连接、重连、汇报能力，并等待任务。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Actuator/websocket_client.py:64-85</span>
+            <pre><code><span class="code-line">    async def connect(self) -&gt; bool:</span>
+<span class="code-line">        try:</span>
+<span class="code-line">            connect_url = build_websocket_connect_url(self.url, self.actuator_id)</span>
+<span class="code-line">            origin = build_websocket_origin(self.url)</span>
+<span class="code-line">            connect_kwargs = {</span>
+<span class="code-line">                'ping_interval': 30,</span>
+<span class="code-line">                'ping_timeout': 10,</span>
+<span class="code-line">                'close_timeout': 10,</span>
+<span class="code-line">            }</span>
+<span class="code-line">            if origin:</span>
+<span class="code-line">                connect_kwargs['origin'] = origin</span>
+<span class="code-line"></span>
+<span class="code-line">            self.websocket = await websockets.connect(</span>
+<span class="code-line">                connect_url,</span>
+<span class="code-line">                **connect_kwargs,</span>
+<span class="code-line">            )</span>
+<span class="code-line">            self.connected = True</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把执行器 ID 加进连接地址。</p>
+              <p class="tl">设置 ping、超时和关闭等待，保持长连接稳定。</p>
+              <p class="tl">真正连到 Django 的 WebSocket 端点。</p>
+              <p class="tl">连接成功后标记在线，后端才可以转发任务。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"网页用户点击执行测试"},
+          {"highlight":"flow-actor-2","label":"Django Consumer 选择可用 Actuator","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Actuator 收到任务并调用 Playwright","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"结果沿 WebSocket 返回前端","packet":true,"from":"actor-3","to":"actor-4"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">W</div><span>Web</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">D</div><span>Django</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">A</div><span>Actuator</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">R</div><span>Result</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看执行任务怎么往返。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module5">
+          <div class="quiz-question-block" data-correct="option-c" data-explanation-right="对。这个提示通常说明 Django 没有在线 Actuator 连接可用。" data-explanation-wrong="不太对。先确认 Actuator 是否连接 WebSocket，再看具体执行步骤。">
+            <h3 class="quiz-question">页面提示“没有可用执行器”。第一优先级是什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>重写所有测试步骤</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只检查 Vue 表格组件</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>启动 Actuator 并确认 WebSocket 在线</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module5')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module5')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="module" id="module-6" style="background: var(--color-bg-warm)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">06</span>
+      <h1 class="module-title">部署与排错地图</h1>
+      <p class="module-subtitle">把服务、队列、数据库和执行器看成一张运行时地铁图。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">运行时有五类关键站点</h2>
+        <p><span class="term" data-definition="运行时是程序真正跑起来之后的环境，包括容器、端口、数据库、队列、日志和外部服务。">运行时</span> 排错的目标不是马上改代码，而是先判断问题在哪一站。</p>
+
+        <div class="pattern-cards">
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-1)"><div class="pattern-icon" style="background: var(--color-actor-1)">FE</div><h4 class="pattern-title">Frontend</h4><p class="pattern-desc">浏览器页面和静态资源，默认端口 8913。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-2)"><div class="pattern-icon" style="background: var(--color-actor-2)">BE</div><h4 class="pattern-title">Backend</h4><p class="pattern-desc">Django API、权限、业务逻辑，默认端口 8912。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-3)"><div class="pattern-icon" style="background: var(--color-actor-3)">Q</div><h4 class="pattern-title">Queues</h4><p class="pattern-desc">Celery + Redis 处理异步任务和后台执行。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-4)"><div class="pattern-icon" style="background: var(--color-actor-4)">DB</div><h4 class="pattern-title">Storage</h4><p class="pattern-desc">Postgres 保存业务数据，Qdrant 保存向量索引。</p></div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-5)"><div class="pattern-icon" style="background: var(--color-actor-5)">EX</div><h4 class="pattern-title">Executors</h4><p class="pattern-desc">MCP、Playwright MCP、Actuator 执行工具能力。</p></div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Celery 把耗时任务放到后台</h2>
+        <p><span class="term" data-definition="Celery 是 Python 常用的后台任务队列。它让耗时工作离开网页请求，避免用户一直卡在等待页面。">Celery</span> 任务是一个很好的排错入口：如果 API 测试任务一直 pending，要检查 worker、Redis 和任务日志。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/api_testtasks/tasks.py:8-18</span>
+            <pre><code><span class="code-line">@shared_task</span>
+<span class="code-line">def execute_api_task_async(execution_id):</span>
+<span class="code-line">    """Async celery task for executing a test task suite."""</span>
+<span class="code-line">    logger.info(f"Starting async task execution [ID={execution_id}]")</span>
+<span class="code-line">    try:</span>
+<span class="code-line">        ApiTestTaskExecutionService.execute_task_async(execution_id)</span>
+<span class="code-line">        logger.info(f"Async task execution [ID={execution_id}] completed")</span>
+<span class="code-line">        return True</span>
+<span class="code-line">    except Exception as e:</span>
+<span class="code-line">        logger.error(f"Async task execution [ID={execution_id}] failed: {str(e)}")</span>
+<span class="code-line">        return False</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把函数注册成后台任务。</p>
+              <p class="tl">拿到一次执行记录 ID。</p>
+              <p class="tl">调用真正的执行服务处理任务。</p>
+              <p class="tl">无论成功或失败，都写日志，方便排查。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="callout callout-accent">
+          <div class="callout-icon">!</div>
+          <div class="callout-content">
+            <strong class="callout-title">让 AI 帮你排错时这样说</strong>
+            <p>不要只说“测试不执行”。更好的说法是：“请从 docker-compose 的 backend、redis、celery worker 和 api_testtasks/tasks.py 这条链路排查 API 测试任务 pending。”</p>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module6">
+          <div class="quiz-question-block" data-correct="option-a" data-explanation-right="对。pending 通常说明后台任务没有被消费，先看 Celery worker 和 Redis。" data-explanation-wrong="不太对。任务已经创建但不运行，优先看后台队列链路。">
+            <h3 class="quiz-question">API 测试任务创建成功，但一直不执行。你第一批日志看哪里？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>Celery worker、Redis、backend 任务日志</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只看前端 CSS</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只检查登录页路由</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module6')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module6')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+  </main>
+
+</body>
+</html>

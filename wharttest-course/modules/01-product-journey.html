@@ -1,0 +1,92 @@
+<section class="module" id="module-1" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">01</span>
+      <h1 class="module-title">先看一次完整旅程</h1>
+      <p class="module-subtitle">从一次点击开始，看 WHartTest 的请求怎样穿过整套系统。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">你看到的是按钮，系统看到的是一条流水线</h2>
+        <p>WHartTest 是一个 <span class="term" data-definition="monorepo 是一个 Git 仓库里放多个相关子项目。它像一本项目合集，前端、后端、执行器和部署脚本都放在同一本书里。">monorepo</span>。用户在浏览器里做一次操作，通常会经过 Vue 页面、Django API、数据库、AI 模型、MCP 工具或执行器。</p>
+
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"用户在浏览器里上传需求或点击生成"},
+          {"highlight":"flow-actor-2","label":"Vue 前端把表单打包成 API 请求","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Django 后端检查权限并分发到业务模块","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"知识库和 LLM 参与生成或分析","packet":true,"from":"actor-3","to":"actor-4"},
+          {"highlight":"flow-actor-5","label":"结果保存到数据库并返回页面","packet":true,"from":"actor-4","to":"actor-5"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">U</div><span>用户</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">V</div><span>Vue</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">D</div><span>Django</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">AI</div><span>LLM/RAG</span></div>
+            <div class="flow-actor" id="flow-actor-5"><div class="flow-actor-icon">DB</div><span>数据</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看一次请求旅行。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Docker Compose 是这条流水线的站点地图</h2>
+        <p><span class="term" data-definition="Docker Compose 是同时启动多个容器服务的配置文件。你可以把它理解成一张启动清单，告诉系统数据库、后端、前端分别怎么跑。">docker-compose.yml</span> 把服务、端口、数据卷和依赖关系写在一起。读它能快速知道系统有哪些运行部件。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">docker-compose.yml:52-67</span>
+            <pre><code><span class="code-line">  backend:</span>
+<span class="code-line">    image: ${DOCKER_BACKEND_IMAGE:-ghcr.io/mgdaaslab/wharttest-backend:latest}</span>
+<span class="code-line">    container_name: wharttest-backend</span>
+<span class="code-line">    ports:</span>
+<span class="code-line">      - "8912:8000"</span>
+<span class="code-line">    volumes:</span>
+<span class="code-line">      - ./data:/app/data</span>
+<span class="code-line">      - backend-static:/app/static</span>
+<span class="code-line">      - ./WHartTest_Skills:/app/bundled_skills:ro</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">启动一个叫 backend 的 Django 服务。</p>
+              <p class="tl">默认从 GitHub Container Registry 拉取后端镜像。</p>
+              <p class="tl">把宿主机 8912 端口连到容器的 8000 端口。</p>
+              <p class="tl">把数据、静态文件和 Skills 目录挂进容器。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="callout callout-info">
+          <div class="callout-icon">i</div>
+          <div class="callout-content">
+            <strong class="callout-title">阅读技巧</strong>
+            <p>先读部署地图，再读业务代码。这样你知道每个文件属于哪一个运行站点。</p>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module1">
+          <div class="quiz-question-block" data-correct="option-b" data-explanation-right="对。先确认服务是否存在和端口是否暴露，再去追业务代码。" data-explanation-wrong="不太对。用户看到页面不代表后端服务已经健康，先看运行站点图更快。">
+            <h3 class="quiz-question">前端页面能打开，但保存需求失败。你第一步更应该看哪里？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>直接改 Vue 页面样式</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>检查 Django 后端服务、端口和 API 路由</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>先重装所有依赖</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module1')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module1')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

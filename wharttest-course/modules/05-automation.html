@@ -1,0 +1,123 @@
+<section class="module" id="module-5" style="background: var(--color-bg)">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">05</span>
+      <h1 class="module-title">自动化执行链路</h1>
+      <p class="module-subtitle">Django 是控制塔，Actuator 是真正开浏览器的执行端。</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">WebSocket 把前端和执行器接到同一个频道</h2>
+        <p><span class="term" data-definition="WebSocket 是一种浏览器和服务器保持长连接的通信方式。它适合实时状态、执行进度和双向消息。">WebSocket</span> 让前端可以发执行请求，也让 Actuator 可以把执行结果实时送回来。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Django/ui_automation/consumers.py:205-230</span>
+            <pre><code><span class="code-line">    async def route_message(self, socket_data: SocketDataModel):</span>
+<span class="code-line">        func_name = socket_data.data.func_name</span>
+<span class="code-line">        func_args = socket_data.data.func_args</span>
+<span class="code-line"></span>
+<span class="code-line">        if self.is_actuator:</span>
+<span class="code-line">            handler_map = {</span>
+<span class="code-line">                UiSocketEnum.STEP_RESULT: self.handle_step_result,</span>
+<span class="code-line">                UiSocketEnum.PAGE_STEP_RESULT: self.handle_page_step_result,</span>
+<span class="code-line">                UiSocketEnum.CASE_RESULT: self.handle_case_result,</span>
+<span class="code-line">                UiSocketEnum.SET_ACTUATOR_INFO: self.handle_set_actuator_info,</span>
+<span class="code-line">            }</span>
+<span class="code-line">        else:</span>
+<span class="code-line">            handler_map = {</span>
+<span class="code-line">                UiSocketEnum.PAGE_STEPS: self.handle_execute_page_steps,</span>
+<span class="code-line">                UiSocketEnum.TEST_CASE: self.handle_execute_test_case,</span>
+<span class="code-line">                UiSocketEnum.TEST_CASE_BATCH: self.handle_execute_batch,</span>
+<span class="code-line">                UiSocketEnum.STOP_EXECUTION: self.handle_stop_execution,</span>
+<span class="code-line">            }</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">读取消息里想执行的功能名和参数。</p>
+              <p class="tl">如果消息来自 Actuator，就按“结果回传”处理。</p>
+              <p class="tl">如果消息来自网页，就按“执行请求”处理。</p>
+              <p class="tl">同一个通道按身份分流，这是 UI 自动化的核心。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">Actuator 上线后主动注册自己</h2>
+        <p><span class="term" data-definition="Actuator 是 WHartTest 的本地执行器。它连接后端 WebSocket，收到任务后使用 Playwright 控制浏览器。">Actuator</span> 不只是脚本文件，它会保持连接、重连、汇报能力，并等待任务。</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">WHartTest_Actuator/websocket_client.py:64-85</span>
+            <pre><code><span class="code-line">    async def connect(self) -&gt; bool:</span>
+<span class="code-line">        try:</span>
+<span class="code-line">            connect_url = build_websocket_connect_url(self.url, self.actuator_id)</span>
+<span class="code-line">            origin = build_websocket_origin(self.url)</span>
+<span class="code-line">            connect_kwargs = {</span>
+<span class="code-line">                'ping_interval': 30,</span>
+<span class="code-line">                'ping_timeout': 10,</span>
+<span class="code-line">                'close_timeout': 10,</span>
+<span class="code-line">            }</span>
+<span class="code-line">            if origin:</span>
+<span class="code-line">                connect_kwargs['origin'] = origin</span>
+<span class="code-line"></span>
+<span class="code-line">            self.websocket = await websockets.connect(</span>
+<span class="code-line">                connect_url,</span>
+<span class="code-line">                **connect_kwargs,</span>
+<span class="code-line">            )</span>
+<span class="code-line">            self.connected = True</span></code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">把执行器 ID 加进连接地址。</p>
+              <p class="tl">设置 ping、超时和关闭等待，保持长连接稳定。</p>
+              <p class="tl">真正连到 Django 的 WebSocket 端点。</p>
+              <p class="tl">连接成功后标记在线，后端才可以转发任务。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"网页用户点击执行测试"},
+          {"highlight":"flow-actor-2","label":"Django Consumer 选择可用 Actuator","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-3","label":"Actuator 收到任务并调用 Playwright","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-4","label":"结果沿 WebSocket 返回前端","packet":true,"from":"actor-3","to":"actor-4"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon">W</div><span>Web</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon">D</div><span>Django</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon">A</div><span>Actuator</span></div>
+            <div class="flow-actor" id="flow-actor-4"><div class="flow-actor-icon">R</div><span>Result</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet"></div>
+          <div class="flow-step-label" id="flow-label">点 Next Step 看执行任务怎么往返。</div>
+          <div class="flow-controls">
+            <button class="btn flow-next-btn">Next Step</button>
+            <button class="btn flow-reset-btn">Restart</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+
+        <div class="quiz-container" id="quiz-module5">
+          <div class="quiz-question-block" data-correct="option-c" data-explanation-right="对。这个提示通常说明 Django 没有在线 Actuator 连接可用。" data-explanation-wrong="不太对。先确认 Actuator 是否连接 WebSocket，再看具体执行步骤。">
+            <h3 class="quiz-question">页面提示“没有可用执行器”。第一优先级是什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="option-a" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>重写所有测试步骤</span></button>
+              <button class="quiz-option" data-value="option-b" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>只检查 Vue 表格组件</span></button>
+              <button class="quiz-option" data-value="option-c" onclick="selectOption(this)"><div class="quiz-option-radio"></div><span>启动 Actuator 并确认 WebSocket 在线</span></button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+          <button class="quiz-check-btn" onclick="checkQuiz('quiz-module5')">Check Answer</button>
+          <button class="quiz-reset-btn" onclick="resetQuiz('quiz-module5')">Try Again</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
