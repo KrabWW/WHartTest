@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { nextTick, ref, computed, watch } from 'vue'
 import { IconSend, IconSave, IconBug } from '@arco-design/web-vue/es/icon'
 import { useEnvironmentStore } from '../../stores/environmentStore'
 import type { ApiInterface } from '../../services/interfaceService'
@@ -116,7 +116,8 @@ const httpMethods = [
 // 下拉框显示状态
 const popupVisible = ref(false)
 
-const emit = defineEmits(['send', 'save'])
+const emit = defineEmits(['send', 'save', 'change'])
+const syncingFromProps = ref(false)
 
 // 发送请求
 const handleSend = () => {
@@ -140,6 +141,16 @@ const handleSave = () => {
   })
 }
 
+const emitChange = () => {
+  emit('change', {
+    name: apiName.value,
+    method: selectedMethod.value,
+    url: requestUrl.value,
+    module: normalizeModuleValue(selectedModule.value),
+    id: props.interface?.id
+  })
+}
+
 // 选择请求方法
 const selectMethod = (method: string) => {
   selectedMethod.value = method
@@ -158,6 +169,7 @@ const applyDefaultModule = (moduleId?: number) => {
 
 // 监听接口数据变化
 watch(() => props.interface, (newInterface) => {
+  syncingFromProps.value = true
   console.log('接口数据更新：', newInterface)
   if (newInterface) {
     // 更新表单数据
@@ -173,6 +185,9 @@ watch(() => props.interface, (newInterface) => {
     requestUrl.value = ''
     applyDefaultModule(normalizeModuleValue(props.selectedModule?.id))
   }
+  nextTick(() => {
+    syncingFromProps.value = false
+  })
 }, { immediate: true, deep: true })
 
 watch(() => props.selectedModule?.id, (newModuleId, oldModuleId) => {
@@ -190,6 +205,12 @@ watch(() => props.selectedModule?.id, (newModuleId, oldModuleId) => {
     normalizedCurrent === normalizedPreviousDefault
   ) {
     applyDefaultModule(normalizedNextDefault)
+  }
+})
+
+watch([apiName, selectedMethod, requestUrl, selectedModule], () => {
+  if (!syncingFromProps.value) {
+    emitChange()
   }
 })
 

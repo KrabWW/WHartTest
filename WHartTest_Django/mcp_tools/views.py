@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from django.db.models import Q
+from django.utils import timezone
 from asgiref.sync import sync_to_async
 
 from projects.models import Project  # 假设 Project 模型位于 'projects' 应用
@@ -9,6 +10,7 @@ from .serializers import MCPProjectListSerializer
 from rest_framework_simplejwt.authentication import JWTAuthentication  # 导入 JWT 认证
 from .models import RemoteMCPConfig
 from .serializers import RemoteMCPConfigSerializer
+from langgraph_integration.models import AIToolAuditLog
 
 # import urllib.request # 不再需要
 # import urllib.parse # 不再需要
@@ -56,6 +58,62 @@ TOOL_REGISTRY = {
     # 后续工具可在此扩展。
 }
 
+V1_BLOCKED_MCP_TOOLS = {
+    "run_api_interface",
+    "create_api_testcase",
+    "add_case_to_plan",
+    "run_test_plan",
+}
+
+
+def _mask_sensitive_value(value):
+    if isinstance(value, list):
+        return [_mask_sensitive_value(item) for item in value]
+    if isinstance(value, dict):
+        masked = {}
+        for key, item in value.items():
+            normalized = str(key).lower().replace("_", "").replace("-", "")
+            if normalized in {"authorization", "cookie", "password", "secret", "apikey"} or normalized.endswith("token"):
+                masked[key] = "***MASKED***"
+            else:
+                masked[key] = _mask_sensitive_value(item)
+        return masked
+    return value
+
+
+def _audit_mcp_tool_call(
+    request,
+    tool_name,
+    tool_arguments,
+    started_at,
+    *,
+    output_summary="",
+    status_value="success",
+    error_message="",
+):
+    try:
+        AIToolAuditLog.objects.create(
+            user=request.user,
+            source="mcp",
+            tool_name=tool_name or "unknown",
+            tool_level="read_only",
+            input_summary=json.dumps(
+                _mask_sensitive_value(tool_arguments or {}),
+                ensure_ascii=False,
+                default=str,
+            )[:2000],
+            output_summary=str(output_summary or "")[:2000],
+            wrote_data=False,
+            target_object=tool_name or "",
+            confirmed_by_user=False,
+            started_at=started_at,
+            ended_at=timezone.now(),
+            status=status_value,
+            error_message=str(error_message or "")[:2000],
+        )
+    except Exception:
+        logger.warning("Failed to write MCP audit log", exc_info=True)
+
 
 # --- MCP 工具执行入口视图 ---
 class MCPToolRunnerView(APIView):
@@ -72,8 +130,20 @@ class MCPToolRunnerView(APIView):
     ]  # 仅做基础认证，细粒度权限在 post 中处理
 
     def post(self, request, *args, **kwargs):
-        # 检查MCP工具执行权限 (这里可以定义具体需要的权限)
-        if not request.user.has_perm("mcp_tools.add_remotemcpconfig"):
+        started_at = timezone.now()
+        tool_name = request.data.get("name")
+        tool_arguments = request.data.get("arguments", {})  # 未提供时默认为空字典
+
+        # V1 only exposes read-only MCP calls.
+        if not request.user.has_perm("mcp_tools.view_remotemcpconfig"):
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message="mcp_tools.view_remotemcpconfig required",
+            )
             return Response(
                 {
                     "status": "error",
@@ -81,16 +151,21 @@ class MCPToolRunnerView(APIView):
                     "message": "You do not have permission to execute MCP tools.",
                     "data": {},
                     "errors": {
-                        "permission": ["mcp_tools.add_remotemcpconfig required"]
+                        "permission": ["mcp_tools.view_remotemcpconfig required"]
                     },
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        tool_name = request.data.get("name")
-        tool_arguments = request.data.get("arguments", {})  # 未提供时默认为空字典
-
         if not tool_name:
+            _audit_mcp_tool_call(
+                request,
+                "unknown",
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message="Tool name is required.",
+            )
             return Response(
                 {
                     "status": "error",
@@ -102,9 +177,37 @@ class MCPToolRunnerView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        if tool_name in V1_BLOCKED_MCP_TOOLS:
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message="MCP write and execute tools are deferred to V1.1/V2.",
+            )
+            return Response(
+                {
+                    "status": "error",
+                    "code": status.HTTP_403_FORBIDDEN,
+                    "message": f"Tool '{tool_name}' is unavailable in V1.0 because MCP write and execute tools are deferred.",
+                    "data": {},
+                    "errors": {"name": [f"Tool '{tool_name}' is read-only blocked in V1.0."]},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         tool_function = TOOL_REGISTRY.get(tool_name)
 
         if not tool_function:
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message=f"Tool '{tool_name}' is not registered.",
+            )
             return Response(
                 {
                     "status": "error",
@@ -119,6 +222,13 @@ class MCPToolRunnerView(APIView):
         try:
             # 将认证用户（request.user）与参数传入工具函数
             result_data = tool_function(request.user, tool_arguments)
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                output_summary=f"Returned {len(result_data) if hasattr(result_data, '__len__') else 'unknown'} records.",
+            )
 
             # MCP CallToolResponseSchema 期望返回 content item 列表。
             # 为简化处理，这里直接返回工具结果数据。
@@ -135,6 +245,14 @@ class MCPToolRunnerView(APIView):
             )
 
         except PermissionError as pe:  # 捕获工具函数抛出的权限异常
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message=str(pe),
+            )
             return Response(
                 {
                     "status": "error",
@@ -148,6 +266,14 @@ class MCPToolRunnerView(APIView):
 
         except Exception as e:
             # 生产环境建议完整记录此异常日志。
+            _audit_mcp_tool_call(
+                request,
+                tool_name,
+                tool_arguments,
+                started_at,
+                status_value="failed",
+                error_message=str(e),
+            )
             return Response(
                 {
                     "status": "error",

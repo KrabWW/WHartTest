@@ -190,13 +190,46 @@ const handleExpectedTypeChange = (rule: AssertRule) => {
   }
 }
 
+const getAssertRules = () => assertRules.value
+  .filter(rule => rule.enabled && rule.expression && hasExpectedValue(rule))
+  .map(rule => ({
+    [rule.type]: [rule.expression, parseExpectedValue(rule)]
+  }))
+
+const appendAssertRules = (validators: Array<Record<keyof ApiValidator, [string, any]>> = []) => {
+  const nextRules = validators
+    .map(validator => {
+      const [type, [expression, expected]] = Object.entries(validator)[0] as [keyof ApiValidator, [string, any]]
+      return buildAssertRule(type, expression, expected)
+    })
+    .filter(rule => rule.expression && hasExpectedValue(rule))
+
+  const existingKeys = new Set(getAssertRules().map(validator => {
+    const [type, [expression, expected]] = Object.entries(validator)[0] as [keyof ApiValidator, [string, any]]
+    return JSON.stringify([type, expression, expected])
+  }))
+
+  const uniqueNextRules = nextRules.filter(rule => {
+    const key = JSON.stringify([rule.type, rule.expression, parseExpectedValue(rule)])
+    if (existingKeys.has(key)) {
+      return false
+    }
+    existingKeys.add(key)
+    return true
+  })
+
+  if (uniqueNextRules.length === 0) {
+    return
+  }
+
+  const existingRules = assertRules.value.filter(rule => rule.expression || hasExpectedValue(rule))
+  assertRules.value = [...existingRules, ...uniqueNextRules]
+}
+
 // 向父组件暴露断言规则数据
 defineExpose({
-  getAssertRules: () => assertRules.value
-    .filter(rule => rule.enabled && rule.expression && hasExpectedValue(rule))
-    .map(rule => ({
-      [rule.type]: [rule.expression, parseExpectedValue(rule)]
-    }))
+  getAssertRules,
+  appendAssertRules
 })
 
 // 组件加载时初始化数据

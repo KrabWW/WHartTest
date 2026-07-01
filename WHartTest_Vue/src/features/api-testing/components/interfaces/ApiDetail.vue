@@ -15,6 +15,12 @@ import { createInterface, updateInterface, debugInterface, quickDebugInterface, 
 import { useProjectStore } from '@/store/projectStore'
 import { useEnvironmentStore } from '../../stores/environmentStore'
 import { useApiTabsStore } from '../../stores/apiTabsStore'
+import {
+  normalizeWorkbenchDebugError,
+  normalizeWorkbenchDebugResult,
+  type WorkbenchResponseState,
+} from '../../utils/apiWorkbenchState'
+import type { WorkbenchAssertionContext } from '../../utils/apiWorkbenchAssertions'
 
 // Props定义
 interface Props {
@@ -59,16 +65,7 @@ watch(activeTab, (newTab) => {
 })
 
 // 响应数据
-const response = ref<{
-  status: number | null
-  time: number | null
-  size: number | null
-  data: any
-  request: any
-  response: any
-  validation_results: any
-  extracted_variables: any
-}>({
+const response = ref<WorkbenchResponseState>({
   status: null,
   time: null,
   size: null,
@@ -248,16 +245,7 @@ const handleSend = async (requestData: { method: string, url: string, id?: numbe
       console.log('发送快速调试请求:', quickDebugData);
 
       const { data } = await quickDebugInterface(quickDebugData);
-      response.value = {
-        status: data.status_code || null,
-        time: data.elapsed || null,
-        size: data.response?.content_size || null,
-        data: data,
-        request: data.request,
-        response: data.response,
-        validation_results: data.validation_results,
-        extracted_variables: data.extracted_variables
-      }
+      response.value = normalizeWorkbenchDebugResult(data)
     } else {
       // 常规调试流程
       const debugData: DebugInterfaceRequest = {
@@ -276,16 +264,7 @@ const handleSend = async (requestData: { method: string, url: string, id?: numbe
       console.log('发送调试请求:', debugData);
 
       const { data } = await debugInterface(requestData.id!, debugData)
-      response.value = {
-        status: data.status_code || null,
-        time: data.elapsed || null,
-        size: data.response?.content_size || null,
-        data: data,
-        request: data.request,
-        response: data.response,
-        validation_results: data.validation_results,
-        extracted_variables: data.extracted_variables
-      }
+      response.value = normalizeWorkbenchDebugResult(data)
     }
 
     // 更新当前页签的响应数据
@@ -293,12 +272,29 @@ const handleSend = async (requestData: { method: string, url: string, id?: numbe
       tabsStore.updateTabResponse(tabsStore.activeTabId, response.value)
     }
   } catch (error: any) {
+    response.value = normalizeWorkbenchDebugError(error)
+    if (tabsStore.activeTabId) {
+      tabsStore.updateTabResponse(tabsStore.activeTabId, response.value)
+    }
     Message.error(error.message || '调试接口失败')
   } finally {
     // 重置所有加载状态
     sendingLoading.value = false
     quickDebugLoading.value = false
   }
+}
+
+const handleRequestHeaderChange = (requestData: { method: string, url: string, name: string, module?: number | string | null }) => {
+  if (!tabsStore.activeTabId) {
+    return
+  }
+
+  tabsStore.updateTabRequest(tabsStore.activeTabId, {
+    method: requestData.method,
+    url: requestData.url,
+    name: requestData.name,
+    module: requestData.module,
+  })
 }
 
 const projectStore = useProjectStore()
@@ -332,27 +328,27 @@ const normalizeModuleValue = (moduleValue: unknown) => {
 const currentEnvironmentId = computed(() => environmentStore.currentEnvironmentId)
 
 // 处理保存用例
-const handleSave = async (requestData: { method: string, url: string, name: string, module?: number | string | null }) => {
+const handleSave = async (requestData: { method: string, url: string, name: string, module?: number | string | null }): Promise<ApiInterface | null> => {
   if (!projectStore.currentProjectId) {
     Message.warning('请先选择项目')
-    return
+    return null
   }
 
   const normalizedModuleId = normalizeModuleValue(requestData.module)
 
   if (!normalizedModuleId) {
     Message.warning('请选择模块')
-    return
+    return null
   }
 
   if (!requestData.name) {
     Message.warning('请输入接口名称')
-    return
+    return null
   }
 
   if (!requestData.url) {
     Message.warning('请输入请求路径')
-    return
+    return null
   }
 
   try {
@@ -442,14 +438,87 @@ const handleSave = async (requestData: { method: string, url: string, name: stri
 
     // 确保更新后的接口数据包含ID
     console.log('最终的接口数据:', savedInterface)
+    return savedInterface ?? null
   } catch (error: any) {
     Message.error(error.message || '保存接口失败')
+    return null
   } finally {
     savingLoading.value = false
   }
 }
 
 // 当页签激活时，恢复响应数据和UI状态
+const getCurrentRequestData = () => {
+  const activeTab = tabsStore.activeTabId
+    ? tabsStore.tabs.find(tab => tab.id === tabsStore.activeTabId)
+    : undefined
+
+  return {
+    method: activeTab?.method ?? props.interface?.method ?? 'GET',
+    url: activeTab?.url ?? props.interface?.url ?? '',
+    name: activeTab?.name ?? props.interface?.name ?? '',
+    module: activeTab?.module ?? props.interface?.module ?? props.selectedModule?.id ?? null,
+  }
+}
+
+const saveCurrentRequest = async () => {
+  const requestData = getCurrentRequestData()
+  if (
+    !projectStore.currentProjectId ||
+    !normalizeModuleValue(requestData.module) ||
+    !requestData.name ||
+    !requestData.url
+  ) {
+    await handleSave(requestData)
+    return null
+  }
+
+  return handleSave(requestData)
+}
+
+const getCurrentWorkbenchContext = (): WorkbenchAssertionContext => {
+  const currentTab = tabsStore.activeTabId
+    ? tabsStore.tabs.find(tab => tab.id === tabsStore.activeTabId)
+    : undefined
+  const requestData = getCurrentRequestData()
+
+  return {
+    request: {
+      interfaceId: currentTab?.interfaceId ?? props.interface?.id,
+      name: requestData.name,
+      method: requestData.method,
+      url: requestData.url,
+      module: requestData.module,
+    },
+    params: paramsRef.value?.getParams() ?? currentTab?.params ?? props.interface?.params ?? [],
+    headers: headersRef.value?.getHeaders() ?? currentTab?.headers ?? props.interface?.headers ?? [],
+    body: bodyRef.value?.getBody() ?? currentTab?.body ?? props.interface?.body ?? { type: 'none', content: null },
+    setupHooks: setupHooksRef.value?.getHooks() ?? currentTab?.setupHooks ?? props.interface?.setup_hooks ?? [],
+    teardownHooks: teardownHooksRef.value?.getHooks() ?? currentTab?.teardownHooks ?? props.interface?.teardown_hooks ?? [],
+    extract: extractRef.value?.getExtractRules() ?? currentTab?.extractRules ?? props.interface?.extract ?? {},
+    validators: assertRef.value?.getAssertRules() ?? currentTab?.assertRules ?? props.interface?.validators ?? [],
+    response: response.value,
+  }
+}
+
+const applyWorkbenchAssertions = (validators: Array<Record<string, [string, any]>> = []) => {
+  assertRef.value?.appendAssertRules?.(validators)
+  activeTab.value = 'assert'
+
+  const assertRules = assertRef.value?.getAssertRules?.() ?? validators
+  if (tabsStore.activeTabId) {
+    tabsStore.updateTabRequest(tabsStore.activeTabId, { assertRules })
+  }
+
+  return assertRules
+}
+
+defineExpose({
+  saveCurrentRequest,
+  getCurrentWorkbenchContext,
+  applyWorkbenchAssertions,
+})
+
 watch(() => tabsStore.activeTabId, (newTabId, oldTabId) => {
   // 切换页签时恢复数据（包括初次激活）
   if (newTabId) {
@@ -499,11 +568,12 @@ watch(() => [
 ], () => {
   // 保存当前的请求配置到页签
   if (tabsStore.activeTabId && props.interface) {
+    const activeTab = tabsStore.tabs.find(tab => tab.id === tabsStore.activeTabId)
     tabsStore.updateTabRequest(tabsStore.activeTabId, {
-      method: props.interface.method,
-      url: props.interface.url,
-      name: props.interface.name,
-      module: props.interface.module,
+      method: activeTab?.method ?? props.interface.method,
+      url: activeTab?.url ?? props.interface.url,
+      name: activeTab?.name ?? props.interface.name,
+      module: activeTab?.module ?? props.interface.module,
       params: paramsRef.value?.getParams(),
       headers: headersRef.value?.getHeaders(),
       body: bodyRef.value?.getBody(),
@@ -616,6 +686,7 @@ watch(() => props.autoDebug, async (newValue) => {
           :quick-debug-loading="quickDebugLoading"
           @send="handleSend"
           @save="handleSave"
+          @change="handleRequestHeaderChange"
         />
       </div>
     </div>

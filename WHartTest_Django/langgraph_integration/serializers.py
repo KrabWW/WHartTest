@@ -1,5 +1,7 @@
 from rest_framework import serializers
-from .models import LLMConfig, UserToolApproval
+from django.db.models import Q
+from projects.models import Project
+from .models import AIToolAuditLog, LLMConfig, UserToolApproval
 
 
 class LLMConfigSerializer(serializers.ModelSerializer):
@@ -141,3 +143,71 @@ class UserToolApprovalBatchSerializer(serializers.Serializer):
         choices=UserToolApproval.SCOPE_CHOICES, default="permanent"
     )
     session_id = serializers.CharField(max_length=255, required=False, allow_null=True)
+
+
+class AIToolAuditLogSerializer(serializers.ModelSerializer):
+    """Minimum AI/MCP audit log serializer."""
+
+    project_id = serializers.PrimaryKeyRelatedField(
+        source="project",
+        queryset=Project.objects.all(),
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
+    user_id = serializers.IntegerField(source="user_id", read_only=True)
+
+    class Meta:
+        model = AIToolAuditLog
+        fields = [
+            "id",
+            "task_id",
+            "user_id",
+            "project",
+            "project_id",
+            "source",
+            "tool_name",
+            "tool_level",
+            "input_summary",
+            "output_summary",
+            "wrote_data",
+            "target_object",
+            "confirmed_by_user",
+            "started_at",
+            "ended_at",
+            "status",
+            "error_message",
+            "created_at",
+        ]
+        read_only_fields = ["id", "user_id", "project", "created_at"]
+
+    def validate_project(self, project):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        if project is None or not user or not user.is_authenticated:
+            return project
+
+        if Project.objects.filter(
+            Q(id=project.id),
+            Q(creator=user) | Q(members=user),
+        ).exists():
+            return project
+
+        raise serializers.ValidationError("No permission for this project.")
+
+    def validate(self, attrs):
+        for field in ("source", "tool_name"):
+            value = str(attrs.get(field, "")).strip()
+            if not value:
+                raise serializers.ValidationError({field: "This field is required."})
+            attrs[field] = value[:120]
+
+        for field in ("input_summary", "output_summary", "error_message"):
+            if field in attrs and attrs[field]:
+                attrs[field] = str(attrs[field])[:2000]
+
+        if attrs.get("target_object"):
+            attrs["target_object"] = str(attrs["target_object"])[:255]
+
+        return attrs

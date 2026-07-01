@@ -171,6 +171,58 @@ class TokenUsageRecord(models.Model):
         return f"{self.user_id} - {self.session_id} - {self.total_tokens} tokens"
 
 
+class AIToolAuditLog(models.Model):
+    """Minimum audit record for AI, MCP, and workbench tool-like actions."""
+
+    STATUS_CHOICES = [
+        ("success", "Success"),
+        ("failed", "Failed"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="ai_tool_audit_logs",
+        verbose_name="用户",
+    )
+    project = models.ForeignKey(
+        "projects.Project",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ai_tool_audit_logs",
+        verbose_name="项目",
+    )
+    task_id = models.CharField(max_length=128, blank=True, default="", verbose_name="任务ID")
+    source = models.CharField(max_length=40, verbose_name="来源")
+    tool_name = models.CharField(max_length=120, verbose_name="工具名称")
+    tool_level = models.CharField(max_length=40, blank=True, default="", verbose_name="工具级别")
+    input_summary = models.TextField(blank=True, default="", verbose_name="输入摘要")
+    output_summary = models.TextField(blank=True, default="", verbose_name="输出摘要")
+    wrote_data = models.BooleanField(default=False, verbose_name="是否写入数据")
+    target_object = models.CharField(max_length=255, blank=True, default="", verbose_name="目标对象")
+    confirmed_by_user = models.BooleanField(default=False, verbose_name="用户是否确认")
+    started_at = models.DateTimeField(default=timezone.now, verbose_name="开始时间")
+    ended_at = models.DateTimeField(null=True, blank=True, verbose_name="结束时间")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="success", verbose_name="状态")
+    error_message = models.TextField(blank=True, default="", verbose_name="错误信息")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+
+    class Meta:
+        verbose_name = "AI/MCP工具审计日志"
+        verbose_name_plural = "AI/MCP工具审计日志"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["project", "created_at"]),
+            models.Index(fields=["source", "tool_name"]),
+            models.Index(fields=["status", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.source}:{self.tool_name} by {self.user_id}"
+
+
 class UserToolApproval(models.Model):
     """
     用户工具审批偏好 - 记住用户对高风险工具的审批选择

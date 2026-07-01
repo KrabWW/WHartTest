@@ -9,6 +9,7 @@ from .views import (
     KnowledgeRAGAPIView,
     ProviderChoicesAPIView,
     ChatBatchDeleteAPIView,
+    AIToolAuditLogViewSet,
     UserToolApprovalViewSet,
     TokenUsageStatsAPIView,
 )
@@ -17,6 +18,7 @@ from .views import (
 router = DefaultRouter()
 router.register(r"llm-configs", LLMConfigViewSet, basename="llmconfig")
 router.register(r"tool-approvals", UserToolApprovalViewSet, basename="tool-approval")
+router.register(r"ai-tool-audits", AIToolAuditLogViewSet, basename="ai-tool-audit")
 
 # API 路由地址由 router 自动生成。
 # 同时包含可浏览 API 所需的登录相关路由。

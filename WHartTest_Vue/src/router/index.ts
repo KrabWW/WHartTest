@@ -145,6 +145,11 @@ const routes: Array<RouteRecordRaw> = [ // 声明路由表数组，类型约束�
         component: ApiTestingView, // 指定接口自动化页面组件。
       },
       {
+        path: 'api-testing/workbench',
+        name: 'ApiWorkbench',
+        component: () => import('@/features/api-testing/views/ApiWorkbenchView.vue'),
+      },
+      {
         path: 'api-testing/testcases/create',
         name: 'ApiTestCaseCreate',
         component: () => import('@/features/api-testing/views/TestCaseCreateView.vue'),

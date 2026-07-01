@@ -3105,8 +3105,26 @@ class KnowledgeRAGAPIView(APIView):
 
 # ============== 用户工具审批偏好 API ==============
 
-from .models import UserToolApproval
-from .serializers import UserToolApprovalSerializer, UserToolApprovalBatchSerializer
+from .models import AIToolAuditLog, UserToolApproval
+from .serializers import (
+    AIToolAuditLogSerializer,
+    UserToolApprovalSerializer,
+    UserToolApprovalBatchSerializer,
+)
+
+
+class AIToolAuditLogViewSet(viewsets.ModelViewSet):
+    """Create and read current-user AI/MCP audit records."""
+
+    serializer_class = AIToolAuditLogSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        return AIToolAuditLog.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class UserToolApprovalViewSet(viewsets.ModelViewSet):
